@@ -4,7 +4,7 @@ import argparse,json,re,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 ALLOWED={'src','tools','tests','config','licenses','docs','.githooks'}
-TOP={'README.md','SECURITY.md','LICENSE','Makefile','.gitignore'}
+TOP={'AGENTS.md','agents.md','README.md','SECURITY.md','LICENSE','Makefile','.gitignore'}
 BAD_SUFFIXES={'.p12','.pfx','.pem','.key','.jks','.keystore','.cer','.crt','.wgt','.tpk','.dll','.exe','.zip','.nupkg','.pyc','.log'}
 def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args],stderr=subprocess.DEVNULL)
 def known_secrets():
