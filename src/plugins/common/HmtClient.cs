@@ -42,7 +42,7 @@ sealed class HmtClient {
   }catch(Exception e){Console.WriteLine("HMT_WEBHOOK_UNAVAILABLE "+e.Message);listener=null;webhook=null;}
  }
  public JsonElement Register(string version,string[] capabilities,object ui){
-  StartWebhook();
+  if(webhook==null)StartWebhook();
   var reg=Call(HttpMethod.Post,"/hmt/v1/register",new{pid=System.Diagnostics.Process.GetCurrentProcess().Id,version,capabilities,ui,webhook});
   if(reg.TryGetProperty("settings",out var s))Settings=s;if(reg.TryGetProperty("since",out var n))since=n.GetInt64();
   Console.WriteLine("HMT_REGISTERED "+Plugin+"/"+Process+" webhook="+(webhook!=null));return reg;
