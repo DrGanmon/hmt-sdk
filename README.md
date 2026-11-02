@@ -7,6 +7,7 @@ Gemeinsamer Code der hack-my-tizen-Repositories. Server und Plugins binden diese
 |---|---|---|
 | `client/HmtClient.cs` | Client für die Laufzeit-API des Servers (`/hmt/v1/*`): Token, Anmeldung mit UI-Beschreibung, Webhook bzw. Long-Poll, Heartbeat, Secret-Broker, Overlay, Reports | ambilight, homeassistant, voice |
 | `overlay/AssistantIcon.cs`, `overlay/GuidedOverlay.cs` | EFL-Overlay und Sprachsymbol | Overlay-Kern des Servers, voice |
+| `tools/workspace.cjs` | dieselben Ordner für Node-Tests (`local/` oder Systemtemp) | Tests von Server und Plugins |
 | `tools/common.py` | Pfade des Arbeitsordners, Einstellungen, Geheimnisse (nur lesend), .NET-Umgebung, Build-Logs mit Schwärzung | alle Bauwerkzeuge |
 | `tools/build_plugin.py` | Plugin-Paket (`.hmtp`) bauen, mit Ed25519 signieren und mit dem Parser des Servers prüfen | Plugins |
 | `tools/git_guard.py`, `githooks/pre-commit` | Commit-Schutz: nur freigegebene Bereiche, keine Schlüssel, Signaturen, Builds oder bekannten Geheimnisse | alle Repositories |
