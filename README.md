@@ -1,52 +1,68 @@
-# hmt-sdk: gemeinsame Bausteine für hack-my-tizen
+# hmt-sdk
 
-Gemeinsamer Code der hack-my-tizen-Repositories. Server und Plugins binden dieses Repository als Git-Submodul
-`sdk/` ein, damit es jeden Baustein nur einmal gibt.
+Gemeinsame Bausteine für den hack-my-tizen-Server und seine Plugins: ein C#-Client für die Laufzeit-API des Servers,
+das Overlay-Symbol und Python-Werkzeuge zum Bauen, Signieren, Prüfen und Absichern. Es wird als Git-Submodul `sdk/`
+eingebunden und nicht selbst gebaut.
 
-| Pfad | Inhalt | genutzt von |
-|---|---|---|
-| `client/HmtClient.cs` | Client für die Laufzeit-API des Servers (`/hmt/v1/*`): Token, Anmeldung mit UI-Beschreibung, Webhook bzw. Long-Poll, Heartbeat, Secret-Broker, Overlay, Reports | ambilight, homeassistant, voice |
-| `overlay/AssistantIcon.cs`, `overlay/GuidedOverlay.cs` | EFL-Overlay und Sprachsymbol | Overlay-Kern des Servers, voice |
-| `tools/workspace.cjs` | dieselben Ordner für Node-Tests (`local/` oder Systemtemp) | Tests von Server und Plugins |
-| `tools/common.py` | Pfade des Arbeitsordners, Einstellungen, Geheimnisse (nur lesend), .NET-Umgebung, Build-Logs mit Schwärzung | alle Bauwerkzeuge |
-| `tools/tvapi.py` | Client für die Admin-API des Servers auf dem TV (`api`, `upload`) mit dem privaten Steuer-Token | Werkzeuge von Server und Plugins |
-| `tools/signing.py` | öffentliches Zertifikat einer Tizen-Signaturidentität (für Paketprüfungen) | Server, voice |
-| `tools/build_plugin.py` | Plugin-Paket (`.hmtp`) bauen, mit Ed25519 signieren und mit dem Parser des Servers prüfen | Plugins |
-| `tools/git_guard.py`, `githooks/pre-commit` | Commit-Schutz: nur freigegebene Bereiche, keine Schlüssel, Signaturen, Builds oder bekannten Geheimnisse | alle Repositories |
-| `tools/security_audit.py` | Prüft `git add --all` eines Repositories in einem Wegwerf-Index | alle Repositories |
-| `config/NuGet.offline.config` | NuGet nur aus dem lokalen Cache | alle .NET-Projekte |
+## Inhalt
 
-Die Schnittstellen des Servers beschreibt `docs/ARCHITECTURE.md` in **hack-my-tizen-server**.
+| Pfad | Inhalt |
+|---|---|
+| `client/HmtClient.cs` | Laufzeit-API (`/hmt/v1/*`): Prozess-Token, Anmeldung mit UI-Beschreibung, Webhook bzw. Long-Poll für Einstellungen und Ereignisse, Heartbeat, Geheimnisse, Overlay, Reports |
+| `overlay/AssistantIcon.cs`, `overlay/GuidedOverlay.cs` | Sprachsymbol und EFL-Overlay-Fenster (Tizen 6) |
+| `tools/common.py` | Pfade (Repository, privater Bereich, lokale Builds, Pakete), Einstellungen, Geheimnisse, .NET-Umgebung, Build-Logs mit Schwärzung |
+| `tools/build_plugin.py` | Plugin-Paket (`.hmtp`) bauen, mit Ed25519 signieren, mit dem Paket-Parser des Servers prüfen; Signierschlüssel anlegen |
+| `tools/signing.py` | öffentliches Zertifikat einer Tizen-Signaturidentität (für Paketprüfungen) |
+| `tools/tvapi.py` | Client für die Admin-API des Servers auf dem TV (`api`, `upload`) |
+| `tools/workspace.cjs` | Ordner für temporäre Daten von Node-Tests |
+| `tools/git_guard.py`, `githooks/pre-commit` | Commit-Schutz: nur freigegebene Bereiche, keine Schlüssel, Signaturen, Builds oder bekannten Geheimnisse |
+| `tools/security_audit.py` | prüft `git add --all` eines Repositories in einem Wegwerf-Index |
+| `config/NuGet.offline.config` | NuGet nur aus dem lokalen Cache |
 
-## Arbeitsordner
+## Voraussetzungen
 
-Die Werkzeuge erwarten die Repositories nebeneinander in einem Arbeitsordner. Er ist mit `.hmt-workspace`
-markiert und enthält drei Ordner, die in **keinem** Repository liegen:
+- **Python 3** mit `cryptography` (Ed25519), **Node.js** (Paketprüfung), **OpenSSL** (`signing.py`).
+- **Arbeitsordner:** Das nutzende Repository liegt in einem Ordner mit der Markierungsdatei `.hmt-workspace`. Dort
+  erwartet `tools/common.py` drei Ordner außerhalb jedes Repositories (Modus 700):
+  - `private/`: `settings.json` (Vorlage: `config/settings.example.json` im Server), `secrets/`, `signing/`;
+  - `local/`: .NET-Toolchain (`toolchain/dotnet/`, sonst `dotnet` aus dem PATH), NuGet-Cache, Builds, Logs,
+    Plugin-Pakete (`plugins/`);
+  - `dist/`: signierte WGT/TPK.
 
-```
-hack-my-tizen-repos/
-├─ .hmt-workspace
-├─ private/   Einstellungen (settings.json), Geheimnisse, Signierschlüssel, Sicherungen – Modus 700
-├─ local/     .NET-Toolchain, NuGet-Cache, Build-Ausgaben, Logs, Forschungsdaten – Modus 700
-├─ dist/      gebaute und signierte Pakete (.wgt, .tpk) – Modus 700
-├─ hmt-sdk/
-├─ hack-my-tizen-server/
-├─ hmt-plugin-ambilight/
-├─ hmt-plugin-homeassistant/
-└─ hmt-plugin-voice/
-```
+  Pfade in `settings.json` sind relativ zum Arbeitsordner.
+- **Pakete prüfen:** `build_plugin.py` prüft jedes Paket mit dem Parser von `hack-my-tizen-server`, wenn das
+  Repository im Arbeitsordner daneben liegt. Sonst meldet es `SKIP verify`.
 
-`tools/common.py` sucht `.hmt-workspace` oberhalb des Repositories. Daraus ergeben sich `PRIVATE`, `LOCAL` und
-`DIST`; `ROOT` ist das Repository, das das SDK nutzt. Pfade in `private/settings.json`, etwa die Signierdateien,
-sind relativ zum Arbeitsordner.
+## Signierschlüssel für Plugins
 
-## Einbinden und Commit-Schutz
+Einmalig anlegen:
 
 ```sh
-git submodule add ../hmt-sdk sdk          # in einem neuen Plugin-Repository
-python3 sdk/tools/git_guard.py --install  # Pre-Commit-Guard aktivieren
-python3 sdk/tools/security_audit.py       # git add --all prüfen, ohne den Index anzufassen
+python3 sdk/tools/build_plugin.py --init-key
 ```
 
-Der Signierschlüssel für Plugins liegt in `private/signing/plugin-signing.pem` und wird mit
-`python3 sdk/tools/build_plugin.py --init-key` einmalig erzeugt. Den öffentlichen Schlüssel bringt der Server mit.
+- Das legt `private/signing/plugin-signing.pem` (privat, Modus 600) und `plugin-signing.pub` an.
+- Der Server übernimmt den öffentlichen Schlüssel beim Bau in sein WGT und akzeptiert nur so signierte Pakete. Nach
+  einem neuen Schlüssel muss der Server deshalb neu gebaut und auf dem TV aktualisiert werden.
+- Den privaten Schlüssel sicher aufbewahren: Ohne ihn lassen sich keine Updates für installierte Plugins mehr
+  signieren.
+
+## Einbinden
+
+```sh
+git submodule add <URL von hmt-sdk> sdk
+python3 sdk/tools/git_guard.py --install   # Pre-Commit-Guard (core.hooksPath → sdk/githooks)
+python3 sdk/tools/security_audit.py        # git add --all prüfen, ohne den Index anzufassen
+```
+
+C#-Projekte binden die Quellen direkt ein, z. B.
+`<Compile Include="../../sdk/client/HmtClient.cs" Link="HmtClient.cs"/>`. Python-Werkzeuge setzen `sdk/tools` auf
+`sys.path` und importieren `common`.
+
+Abhängigkeiten: keine weiteren Repositories. Zur Laufzeit spricht `HmtClient.cs` mit einem hack-my-tizen-Server
+(API-Version 1).
+
+## Herkunft und Lizenzen Dritter
+
+- **samsung-tv-root** (<https://github.com/chris-ritsen/samsung-tv-root>, Unlicense, `licenses/ROOT-UNLICENSE`):
+  EFL-Signaturen in `overlay/GuidedOverlay.cs`.
