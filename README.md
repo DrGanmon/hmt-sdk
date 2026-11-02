@@ -10,6 +10,7 @@ Gemeinsamer Code der hack-my-tizen-Repositories. Server und Plugins binden diese
 | `tools/workspace.cjs` | dieselben Ordner für Node-Tests (`local/` oder Systemtemp) | Tests von Server und Plugins |
 | `tools/common.py` | Pfade des Arbeitsordners, Einstellungen, Geheimnisse (nur lesend), .NET-Umgebung, Build-Logs mit Schwärzung | alle Bauwerkzeuge |
 | `tools/tvapi.py` | Client für die Admin-API des Servers auf dem TV (`api`, `upload`) mit dem privaten Steuer-Token | Werkzeuge von Server und Plugins |
+| `tools/signing.py` | öffentliches Zertifikat einer Tizen-Signaturidentität (für Paketprüfungen) | Server, voice |
 | `tools/build_plugin.py` | Plugin-Paket (`.hmtp`) bauen, mit Ed25519 signieren und mit dem Parser des Servers prüfen | Plugins |
 | `tools/git_guard.py`, `githooks/pre-commit` | Commit-Schutz: nur freigegebene Bereiche, keine Schlüssel, Signaturen, Builds oder bekannten Geheimnisse | alle Repositories |
 | `tools/security_audit.py` | Prüft `git add --all` eines Repositories in einem Wegwerf-Index | alle Repositories |
