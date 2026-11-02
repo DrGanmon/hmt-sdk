@@ -7,7 +7,7 @@ from common import PRIVATE
 # Checks the repository it runs in (pre-commit hook: current directory), the SDK itself or one using it as "sdk".
 ROOT=Path(subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True).stdout.strip() or Path(__file__).resolve().parent.parent)
 ALLOWED={'src','tools','tests','config','licenses','docs','githooks','client','overlay'}
-TOP={'AGENTS.md','agents.md','README.md','SECURITY.md','LICENSE','Makefile','.gitignore','.gitmodules','sdk','plugin.json'}
+TOP={'AGENTS.md','agents.md','README.md','SECURITY.md','LICENSE','Makefile','.gitignore','.gitmodules','sdk','plugin.json','NOTICE'}
 BAD_SUFFIXES={'.p12','.pfx','.pem','.key','.jks','.keystore','.cer','.crt','.wgt','.tpk','.dll','.exe','.zip','.nupkg','.pyc','.log'}
 def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args],stderr=subprocess.DEVNULL)
 def known_secrets():
