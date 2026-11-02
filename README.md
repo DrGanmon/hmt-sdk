@@ -66,3 +66,9 @@ Abhängigkeiten: keine weiteren Repositories. Zur Laufzeit spricht `HmtClient.cs
 
 - **samsung-tv-root** (<https://github.com/chris-ritsen/samsung-tv-root>, Unlicense, `licenses/ROOT-UNLICENSE`):
   EFL-Signaturen in `overlay/GuidedOverlay.cs`.
+
+## Lizenz
+
+**MIT** (`LICENSE`). Die EFL-Signaturen aus samsung-tv-root stehen unter Unlicense (`licenses/ROOT-UNLICENSE`).
+Server und Plugins kompilieren Teile dieses SDK ein. Deren Pakete enthalten diesen Lizenztext deshalb als
+`LICENSE-hmt-sdk`.
