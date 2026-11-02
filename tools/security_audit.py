@@ -16,7 +16,8 @@ def main():
  with tempfile.TemporaryDirectory(dir=LOCAL,prefix='git-audit-') as temp:
   repo=pathlib.Path(temp)/'repo.git';subprocess.run(['git','init','--bare','-q',str(repo)],check=True)
   command=['git','--git-dir='+str(repo),'--work-tree='+str(ROOT)]
-  subprocess.run(command+['-c','advice.addEmbeddedRepo=false','add','--all'],cwd=ROOT,check=True)
+  # The SDK submodule shows up as an embedded repository there; git's warning about it is expected.
+  subprocess.run(command+['-c','advice.addEmbeddedRepo=false','add','--all'],cwd=ROOT,check=True,stderr=subprocess.DEVNULL)
   files=subprocess.check_output(command+['ls-files','-z']).decode().split('\0');files=[x for x in files if x]
   values=git_guard.known_secrets()
   for name in files:
