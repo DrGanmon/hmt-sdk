@@ -1,4 +1,5 @@
-# Default deny: only the explicitly public project parts may be committed.
+# Default deny: only the explicitly public parts of this repository may be committed. Private data, local
+# builds and packages live outside the repositories (workspace folders private/, local/, dist/).
 /*
 !/.gitignore
 !/AGENTS.md
@@ -6,14 +7,12 @@
 !/README.md
 !/SECURITY.md
 !/LICENSE
-!/Makefile
-!/src/
+!/client/
+!/overlay/
 !/tools/
-!/tests/
 !/config/
+!/githooks/
 !/licenses/
-!/docs/
-!/.githooks/
 # Never add private/generated data, even if it lands inside a public directory.
 **/.private/
 **/.local/
@@ -36,6 +35,7 @@
 *.cer
 *.wgt
 *.tpk
+*.hmtp
 *.dll
 *.exe
 *.so

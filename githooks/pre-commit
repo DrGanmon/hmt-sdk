@@ -1,0 +1,5 @@
+#!/bin/sh
+# hack-my-tizen guard for the SDK and every repository that uses it as submodule "sdk".
+root=$(git rev-parse --show-toplevel) || exit 1
+guard="$root/sdk/tools/git_guard.py";[ -f "$guard" ] || guard="$root/tools/git_guard.py"
+exec python3 "$guard" --staged

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Reject private/generated files and known local secrets without printing secret values."""
-import argparse,json,re,subprocess,sys
+import argparse,json,re,subprocess,sys,os
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent.parent
-ALLOWED={'src','tools','tests','config','licenses','docs','.githooks'}
-TOP={'AGENTS.md','agents.md','README.md','SECURITY.md','LICENSE','Makefile','.gitignore'}
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from common import PRIVATE
+# Checks the repository it runs in (pre-commit hook: current directory), the SDK itself or one using it as "sdk".
+ROOT=Path(subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True).stdout.strip() or Path(__file__).resolve().parent.parent)
+ALLOWED={'src','tools','tests','config','licenses','docs','githooks','client','overlay'}
+TOP={'AGENTS.md','agents.md','README.md','SECURITY.md','LICENSE','Makefile','.gitignore','.gitmodules','sdk'}
 BAD_SUFFIXES={'.p12','.pfx','.pem','.key','.jks','.keystore','.cer','.crt','.wgt','.tpk','.dll','.exe','.zip','.nupkg','.pyc','.log'}
 def git(*args):return subprocess.check_output(['git','-C',str(ROOT),*args],stderr=subprocess.DEVNULL)
 def known_secrets():
  values=set()
- for folder in [ROOT/'.private/signing',ROOT/'.private/secrets']:
+ for folder in [PRIVATE/'signing',PRIVATE/'secrets']:
   for p in folder.glob('*.txt'):
    try:
     value=p.read_text().strip()
@@ -22,16 +25,16 @@ def known_secrets():
     collect(v)
   elif isinstance(x,list):
    for v in x:collect(v)
- for p in (ROOT/'.private/backups').rglob('*.json'):
+ for p in (PRIVATE/'backups').rglob('*.json'):
   try:collect(json.loads(p.read_text()))
   except (ValueError,UnicodeError):pass
  values.difference_update({b'hyperhdr',b'author_test',b'tizenpkcs12passfordsigner'})
- for p in (ROOT/'.private/signing').glob('*.p12'):values.add(p.read_bytes())
+ for p in (PRIVATE/'signing').glob('*.p12'):values.add(p.read_bytes())
  return values
 def check(path,data,values):
  p=Path(path);parts=p.parts;lower=path.lower()
  if not parts or (parts[0] not in ALLOWED and path not in TOP):return 'nicht freigegebener Projektbereich'
- if any(n.lower() in {'.private','.local','dist','backups','bin','obj','node_modules','__pycache__'} for n in parts):return 'privater oder generierter Bereich'
+ if any(n.lower() in {'.private','.local','private','local','dist','backups','bin','obj','node_modules','__pycache__'} for n in parts):return 'privater oder generierter Bereich'
  if p.suffix.lower() in BAD_SUFFIXES or p.name in ['runner-config.js','author-signature.xml'] or re.fullmatch(r'signature\d+\.xml',p.name):return 'Signatur, Schlüssel oder Build-Datei'
  if '.env'==p.name or p.name.startswith('.env.') or re.search(r'(password|token).*\.txt$',p.name,re.I):return 'Zugangsdaten-Datei'
  if re.search(rb'-----BEGIN (?:RSA |EC )?PRIVATE KEY-----\r?\n[A-Za-z0-9+/=\r\n]{32,}',data):return 'privater PEM-Schlüssel'
@@ -46,13 +49,15 @@ def main():
  else:
   try:names=git('diff','--cached','--name-only','--diff-filter=ACMR','-z').decode().split('\0')
   except subprocess.CalledProcessError:raise SystemExit('Kein initialisiertes Git-Repository. --public prüft Quellcode ohne Git.')
-  items=[(n,git('show',':'+n)) for n in names if n]
+  # Submodule pointers (the SDK) are commits, not files.
+  links={l.split('\t',1)[1] for l in git('ls-files','-s').decode().splitlines() if l.startswith('160000 ')}
+  items=[(n,git('show',':'+n)) for n in names if n and n not in links]
  for path,data in items:
   reason=check(path,data,values)
   if reason:errors.append((path,reason))
  if errors:
   for path,reason in errors:print('BLOCKIERT:',path,'–',reason)
   raise SystemExit(1)
- if a.install:git('config','--local','core.hooksPath',str(ROOT/'.githooks'));print('Pre-Commit-Guard aktiviert.')
+ if a.install:git('config','--local','core.hooksPath',str(Path(__file__).resolve().parent.parent/'githooks'));print('Pre-Commit-Guard aktiviert.')
  print('PASS: geprüfte Dateien enthalten keine erkannten lokalen Geheimnisse oder ausgeschlossenen Dateitypen.')
 if __name__=='__main__':main()
